@@ -1,4 +1,4 @@
-﻿# CampusCare — PMAS Arid Agriculture University
+﻿# CampusCare> PMAS Arid Agriculture University
 
 CampusCare is a mobile complaint management system for **PMAS Arid Agriculture University**. It helps students submit campus complaints and helps the administration review, respond, and resolve them in one place.
 
