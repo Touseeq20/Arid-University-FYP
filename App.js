@@ -9,6 +9,7 @@ import { AppNavigator } from './src/navigation';
 import AnimatedSplash from './src/components/AnimatedSplash';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import { COLORS } from './src/theme/colors';
+import { DialogProvider } from './src/components/AppDialogProvider';
 
 const AppContent = () => {
   const [splashVisible, setSplashVisible] = useState(true);

@@ -18,10 +18,12 @@ import InputField from '../../components/InputField';
 import CustomButton from '../../components/CustomButton';
 import Avatar from '../../components/Avatar';
 import { useAuth } from '../../context/AuthContext';
+import { useDialog } from '../../components/AppDialogProvider';
 import { Camera, LogOut, Mail, ShieldCheck, Building2, UserCog } from 'lucide-react-native';
 
 const AdminProfile = () => {
   const { user, updateProfile, logout } = useAuth();
+  const dialog = useDialog();
   const [name, setName] = useState(user?.name || '');
   const [department, setDepartment] = useState(user?.department || '');
   const [office, setOffice] = useState(user?.office || '');

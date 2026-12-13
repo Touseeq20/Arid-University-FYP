@@ -19,11 +19,13 @@ import CustomButton from '../../components/CustomButton';
 import Chip from '../../components/Chip';
 import Avatar from '../../components/Avatar';
 import { useAuth } from '../../context/AuthContext';
+import { useDialog } from '../../components/AppDialogProvider';
 import { DEPARTMENTS, SEMESTERS } from '../../utils/dummyData';
 import { Camera, LogOut, Mail, GraduationCap, ShieldCheck, Pencil } from 'lucide-react-native';
 
 const ProfileScreen = () => {
   const { user, updateProfile, logout } = useAuth();
+  const dialog = useDialog();
   const [name, setName] = useState(user?.name || '');
   const [department, setDepartment] = useState(user?.department || '');
   const [rollNumber, setRollNumber] = useState(user?.rollNumber || '');
