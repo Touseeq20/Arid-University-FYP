@@ -1,0 +1,16 @@
+﻿node_modules
+npm-debug.log
+.git
+.gitignore
+.expo
+.expo-shared
+dist
+web-build
+_bundle_test
+android
+ios
+*.apk
+*.aab
+*.ipa
+.env
+.DS_Store

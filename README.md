@@ -1,75 +1,236 @@
-# 🚀 AI Smart Complaint Management App (Frontend)
+﻿# CampusCare — PMAS Arid Agriculture University
 
-A production-grade React Native frontend for a university/office complaint management system. This app features role-based access, a modern "Soft UI" design, and simulated AI capabilities.
+CampusCare is a mobile complaint management system for **PMAS Arid Agriculture University**. It helps students submit campus complaints and helps the administration review, respond, and resolve them in one place.
 
-## 📱 App Overview
-
-This project is a fully structured mobile application frontend. It includes complex navigation flows, state management, and reusable components.
-
-### 👥 User Roles
-1.  **Student**: Can create complaints, view history, and receive replies.
-2.  **Admin**: Can manage all complaints, filter by priority, update status, and generate AI-suggested replies.
-
-### 🧠 AI Features (Simulated)
-*   **Auto-Category Detection**: Automatically classifies complaints into Academic, IT Support, Hostel, Finance, or Administration.
-*   **Priority Detection**: Suggests priority (Low, Medium, High, Critical) based on keywords in the description.
-*   **AI Reply Suggestion**: Generates professional responses based on the complaint category for admins.
+The app is built with **Expo + React Native** and supports **Android** and **iOS**.
 
 ---
 
-## 🔐 Login Credentials (Dummy)
+## Features
 
-Use these credentials to explore the different roles:
+### Student
+- Student registration and login
+- Submit complaints with a simple message flow
+- AI-assisted complaint writing (improve message, auto title/category/priority/summary)
+- Voice input support (keyboard dictation / device speech input where available)
+- Complaint progress tracking (New, Under Review, In Progress, Resolved, Rejected)
+- Chat with administration inside each complaint
+- Notifications for admin replies and status updates
+- Profile management with photo upload
 
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| **Student** | `student@uni.edu` | `password123` |
-| **Admin** | `admin@uni.edu` | `password123` |
+### Admin
+- Admin login and dashboard overview
+- View complaint details, student info, and AI summary
+- Reply to students in complaint chat
+- AI-assisted reply rewriting
+- Resolve/Reject complaints with a required closing message
+- Automatic status flow (New → Under Review on open, In Progress on reply)
+- Student directory and complaint history
+
+### System
+- Local SQLite database (`expo-sqlite`) for persistent data
+- Role-based access (Student/Admin)
+- Demo seed data on first run
+- Branded PMAS/green UI theme
 
 ---
 
-## 📂 Folder Structure
+## Tech Stack
+
+- **Expo SDK:** 54
+- **React Native:** 0.81
+- **Navigation:** React Navigation (stack + bottom tabs)
+- **Database:** Expo SQLite
+- **Storage/Session:** AsyncStorage
+- **AI:** OpenRouter + Gemini (with local fallback when AI is unavailable)
+- **UI:** Custom themed components, Linear Gradient, Lucide icons
+
+---
+
+## Project Structure
 
 ```text
-src/
- ├── components/       # Reusable components (ComplaintCard, StatusBadge, etc.)
- ├── context/          # State management (AuthContext, ComplaintContext)
- ├── navigation/       # Navigation logic (Stack & Bottom Tabs)
- ├── screens/          # Application screens
- │    ├── auth/        # Login & Register
- │    ├── student/     # Student Dashboard & Complaint Submission
- │    └── admin/       # Admin Dashboard & Reply Management
- ├── theme/            # Design system (Colors, Typography, Shadows)
- ├── utils/            # Dummy data and Mock logic
- └── App.js            # Entry point
+MyApp/
+  App.js
+  app.json
+  eas.json
+  index.js
+  logo.png
+  Dockerfile
+  .dockerignore
+  assets/
+  src/
+    components/
+    context/
+    db/
+    navigation/
+    screens/
+      admin/
+      auth/
+      student/
+    services/
+    theme/
+    utils/
 ```
-
-## 🛠️ Features Implemented
-
-*   ✅ **Modern UI/UX**: Glassmorphism and Soft UI aesthetic.
-*   ✅ **Role-Based Navigation**: Separate dashboards for students and admins.
-*   ✅ **Interactive Dashboards**: Statistical overview for both roles.
-*   ✅ **Real-time Simulation**: Complaints added in-app persist during the session.
-*   ✅ **AI-Powered Logic**: Category and Priority detection simulation.
-*   ✅ **Filtering**: Admin can filter complaints by status.
-
-## 🚀 Getting Started
-
-1.  Navigate to the `MyApp` directory.
-2.  Install dependencies:
-    ```bash
-    npm install
-    ```
-3.  Start the application:
-    ```bash
-    npx react-native start
-    ```
-4.  Run on your preferred platform:
-    ```bash
-    npx react-native run-android  # For Android
-    npx react-native run-ios      # For iOS
-    ```
 
 ---
 
-**Developed with ❤️ as an Advanced Coding Prototype.**
+## Setup
+
+### 1. Install dependencies
+
+```bash
+cd MyApp
+npm install
+```
+
+### 2. Create environment file
+
+Create a `.env` file in `MyApp/`:
+
+```env
+EXPO_PUBLIC_OPENROUTER_API_KEY=your_openrouter_key_here
+EXPO_PUBLIC_GEMINI_API_KEY=your_gemini_key_here
+```
+
+> AI keys are optional. If keys are missing or providers fail, the app uses local fallback logic and continues to work.
+
+### 3. Start the app
+
+```bash
+npx expo start -c
+```
+
+---
+
+## Test on Android / iOS
+
+### Android (real device, easiest)
+1. Install **Expo Go** from Google Play Store.
+2. Run `npx expo start -c` in the `MyApp` folder.
+3. Scan the QR code with Expo Go.
+4. Make sure phone and laptop are on the same Wi-Fi network.
+5. If LAN does not work, run:
+   ```bash
+   npx expo start --tunnel -c
+   ```
+
+### Android Emulator
+1. Install Android Studio and create an emulator (AVD).
+2. Start the emulator.
+3. Run:
+   ```bash
+   npx expo start -c
+   ```
+4. Press `a` in the Expo terminal.
+
+### iOS (real device)
+1. Install **Expo Go** from the App Store.
+2. Run `npx expo start -c`.
+3. Scan the QR code with the iPhone Camera / Expo Go.
+4. If LAN is blocked, use tunnel mode:
+   ```bash
+   npx expo start --tunnel -c
+   ```
+
+### iOS Simulator (macOS only)
+1. Install Xcode and iOS Simulator.
+2. Run:
+   ```bash
+   npx expo start -c
+   ```
+3. Press `i` in the Expo terminal.
+
+---
+
+## Demo Accounts
+
+### Admin
+- **Email:** `admin@uni.edu`
+- **Password:** `password123`
+
+### Student
+- **Email:** `student@uni.edu`
+- **Password:** `password123`
+
+You can also create a new student account from the Register screen.
+
+---
+
+## Build (APK / AAB / IPA)
+
+### Prerequisites
+- Install EAS CLI: `npm install -g eas-cli`
+- Login: `eas login`
+- Configure (first time): `eas build:configure`
+
+### Android APK (installable/testing)
+
+```bash
+eas build -p android --profile preview
+```
+
+### Android AAB (Play Store)
+
+```bash
+eas build -p android --profile production
+```
+
+### iOS (IPA via EAS cloud)
+
+> iOS builds require an Apple Developer account. On Windows, use EAS cloud build.
+
+```bash
+eas build -p ios --profile preview
+```
+
+---
+
+## Docker (Dev / CI)
+
+A Dockerfile is included for running the Expo project in a container.
+
+### Build image
+
+```bash
+docker build -t campuscare-app .
+```
+
+### Run
+
+```bash
+docker run --rm -it -p 8081:8081 -p 19000:19000 -p 19001:19001 -p 19002:19002 campuscare-app
+```
+
+> For mobile device testing from Docker, tunnel mode is usually easier:
+
+```bash
+docker run --rm -it -p 8081:8081 campuscare-app npx expo start --tunnel --port 8081
+```
+
+---
+
+## Important Notes
+
+- The app uses a local SQLite database. Data persists on the device.
+- First launch seeds demo users and sample complaints.
+- For a clean demo reset, clear app data or reinstall the app.
+- If you change native config/plugins, rebuild the development/native app.
+- This is an Expo-managed project; Android and iOS distributable builds are best produced through EAS.
+
+---
+
+## Available Scripts
+
+```bash
+npm run start     # Start Expo
+npm run android   # Open Android
+npm run ios       # Open iOS (macOS)
+npm run web       # Start web
+```
+
+---
+
+## License
+
+This project is developed for academic/FYP use.
