@@ -41,7 +41,9 @@ const App = () => (
     <ErrorBoundary>
       <AuthProvider>
         <ComplaintProvider>
-          <AppContent />
+          <DialogProvider>
+            <AppContent />
+          </DialogProvider>
         </ComplaintProvider>
       </AuthProvider>
     </ErrorBoundary>

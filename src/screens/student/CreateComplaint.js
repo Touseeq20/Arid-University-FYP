@@ -205,7 +205,7 @@ const CreateComplaint = ({ navigation }) => {
 
           <TextInput
             style={styles.input}
-            placeholder="Example: Hostel ke room 204 ki AC kharab hai aur garmi ki wajah se parhai nahi ho rahi. Do din se complaint ki hai lekin koi action nahi hua..."
+            placeholder="Example: The air conditioner in Hostel Room 204 has not been working for two days. The room is very hot and it is affecting my studies. Please fix this as soon as possible."
             placeholderTextColor={COLORS.textMuted}
             value={description}
             onChangeText={handleChange}
