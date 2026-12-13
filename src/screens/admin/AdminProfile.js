@@ -100,11 +100,16 @@ const AdminProfile = () => {
     }
   };
 
-  const handleLogout = () => {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out of the admin console?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: logout },
-    ]);
+  const handleLogout = async () => {
+    const ok = await dialog.confirm({
+      tone: 'logout',
+      title: 'Sign Out',
+      message: 'Are you sure you want to sign out of the admin console?',
+      confirmText: 'Sign Out',
+      cancelText: 'Cancel',
+      destructive: true,
+    });
+    if (ok) logout();
   };
 
   return (

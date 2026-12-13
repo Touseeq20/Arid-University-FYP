@@ -15,7 +15,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, GRADIENTS, SHADOWS } from '../../theme/colors';
 import { TYPOGRAPHY } from '../../theme/typography';
 import Header from '../../components/Header';
-import Avatar from '../../components/Avatar';
 import ComplaintProgress from '../../components/ComplaintProgress';
 import ConversationThread from '../../components/ConversationThread';
 import VoiceInputButton from '../../components/VoiceInputButton';
@@ -251,7 +250,6 @@ const ComplaintDetail = ({ route, navigation }) => {
           />
 
           <View style={styles.composer}>
-            <Avatar uri={user.avatar} name={user.name} size={34} />
             <View style={styles.inputWrap}>
               <TextInput
                 style={styles.input}
@@ -603,7 +601,6 @@ const styles = StyleSheet.create({
   },
   inputWrap: {
     flex: 1,
-    marginLeft: 8,
     marginRight: 6,
     backgroundColor: COLORS.background,
     borderRadius: 14,
