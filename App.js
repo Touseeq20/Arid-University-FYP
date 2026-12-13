@@ -11,20 +11,25 @@ import ErrorBoundary from './src/components/ErrorBoundary';
 import { COLORS } from './src/theme/colors';
 
 const AppContent = () => {
-  const [splashDone, setSplashDone] = useState(false);
+  const [splashVisible, setSplashVisible] = useState(true);
   const { loading } = useAuth();
 
+  // The navigator mounts immediately behind the splash, so auth/database work
+  // completes underneath. When ready, the splash simply fades out (opacity
+  // only, no slide) and the already-loaded Login/Dashboard is revealed
+  // smoothly — no hard cut and no bottom-up modal animation.
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: '#04351C' }}>
       <NavigationContainer>
         <StatusBar
-          barStyle={splashDone ? 'dark-content' : 'light-content'}
-          backgroundColor={splashDone ? COLORS.background : '#04351C'}
+          barStyle={splashVisible ? 'light-content' : 'dark-content'}
+          backgroundColor={splashVisible ? '#04351C' : COLORS.background}
         />
         <AppNavigator />
       </NavigationContainer>
-      {!splashDone ? (
-        <AnimatedSplash ready={!loading} onFinish={() => setSplashDone(true)} />
+
+      {splashVisible ? (
+        <AnimatedSplash ready={!loading} onFinish={() => setSplashVisible(false)} />
       ) : null}
     </View>
   );

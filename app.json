@@ -6,10 +6,6 @@
     "orientation": "portrait",
     "icon": "./logo.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "backgroundColor": "#04351C",
-      "resizeMode": "contain"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "edu.uaar.campuscare"
@@ -25,6 +21,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#04351C",
+          "resizeMode": "contain"
+        }
+      ]
+    ]
   }
 }

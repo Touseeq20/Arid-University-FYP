@@ -6,7 +6,6 @@ import {
   Text,
   View,
   ActivityIndicator,
-  Modal,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import BrandLogo from './BrandLogo';
@@ -16,9 +15,11 @@ import { TYPOGRAPHY } from '../theme/typography';
 /**
  * Branded launch animation.
  *
- * Rendered in a full-screen modal so it always covers the whole window,
- * including the status and navigation bar areas. The navigator mounts behind
- * it, and the overlay only fades away once the app is ready.
+ * A plain full-screen overlay (no Modal, no slide) rendered above the
+ * navigator. It animates the logo/text in, waits until the app reports
+ * `ready` (and a minimum duration has passed), then fades out by opacity
+ * only so the already-mounted Login/Dashboard underneath is revealed
+ * smoothly.
  */
 const AnimatedSplash = ({ onFinish, ready = true, duration = 2200 }) => {
   const logoScale = useRef(new Animated.Value(0.88)).current;
@@ -37,7 +38,7 @@ const AnimatedSplash = ({ onFinish, ready = true, duration = 2200 }) => {
     fadeStarted.current = true;
     Animated.timing(overlay, {
       toValue: 0,
-      duration: 420,
+      duration: 500,
       easing: Easing.inOut(Easing.quad),
       useNativeDriver: true,
     }).start(() => {
@@ -104,68 +105,65 @@ const AnimatedSplash = ({ onFinish, ready = true, duration = 2200 }) => {
   }, [duration, fadeOut]);
 
   return (
-    <Modal
-      visible
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={() => {}}
-    >
-      <Animated.View style={[styles.overlay, { opacity: overlay }]} pointerEvents="auto">
-        <LinearGradient
-          colors={['#04351C', '#0B6B3A', '#0F8A4A']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
+    <Animated.View style={[styles.overlay, { opacity: overlay }]} pointerEvents="auto">
+      <LinearGradient
+        colors={['#04351C', '#0B6B3A', '#0F8A4A']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
 
-        <View style={styles.decorTop} />
-        <View style={styles.decorBottom} />
-        <View style={styles.decorGold} />
+      <View style={styles.decorTop} />
+      <View style={styles.decorBottom} />
+      <View style={styles.decorGold} />
 
-        <View style={styles.center}>
-          <View style={styles.logoWrap}>
-            <View style={styles.ringOuter} />
-            <View style={styles.ringInner} />
-            <Animated.View
-              style={[
-                styles.logoCircle,
-                { opacity: logoOpacity, transform: [{ scale: logoScale }] },
-              ]}
-            >
-              <BrandLogo width={104} height={104} />
-            </Animated.View>
-          </View>
-
+      <View style={styles.center}>
+        <View style={styles.logoWrap}>
+          <View style={styles.ringOuter} />
+          <View style={styles.ringInner} />
           <Animated.View
             style={[
-              styles.textBlock,
-              { opacity: textOpacity, transform: [{ translateY: textShift }] },
+              styles.logoCircle,
+              { opacity: logoOpacity, transform: [{ scale: logoScale }] },
             ]}
           >
-            <Text style={styles.uni}>PMAS Arid Agriculture University</Text>
-            <Animated.View style={[styles.goldLine, { width: lineWidth }]} />
-            <Text style={styles.appName}>CampusCare</Text>
-            <Text style={styles.tagline}>AI-Powered Complaint Management</Text>
+            <BrandLogo width={104} height={104} />
           </Animated.View>
         </View>
 
-        <View style={styles.footer}>
-          <ActivityIndicator size="small" color="rgba(255,255,255,0.9)" />
-          <Text style={styles.footerText}>Preparing your portal…</Text>
-        </View>
-      </Animated.View>
-    </Modal>
+        <Animated.View
+          style={[
+            styles.textBlock,
+            { opacity: textOpacity, transform: [{ translateY: textShift }] },
+          ]}
+        >
+          <Text style={styles.uni}>PMAS Arid Agriculture University</Text>
+          <Animated.View style={[styles.goldLine, { width: lineWidth }]} />
+          <Text style={styles.appName}>CampusCare</Text>
+          <Text style={styles.tagline}>AI-Powered Complaint Management</Text>
+        </Animated.View>
+      </View>
+
+      <View style={styles.footer}>
+        <ActivityIndicator size="small" color="rgba(255,255,255,0.9)" />
+        <Text style={styles.footerText}>Preparing your portal…</Text>
+      </View>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: '#04351C',
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 999,
+    elevation: 999,
   },
   decorTop: {
     position: 'absolute',
