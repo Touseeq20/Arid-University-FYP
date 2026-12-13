@@ -5,99 +5,78 @@ import { TYPOGRAPHY } from '../theme/typography';
 import StatusBadge from './StatusBadge';
 import PriorityBadge from './PriorityBadge';
 import Avatar from './Avatar';
-import {
-  ChevronRight,
-  Calendar,
-  Sparkles,
-  GraduationCap,
-  AlertTriangle,
-} from 'lucide-react-native';
-import { formatDateTime, isUrgentPriority } from '../utils/dummyData';
+import { ChevronRight, Calendar, Clock } from 'lucide-react-native';
+import { formatDateTime, formatDuration, isUrgentPriority } from '../utils/dummyData';
 
 const ComplaintCard = ({ complaint, onPress, showStudent = false }) => {
-  const urgent = isUrgentPriority(complaint.priority) &&
+  const urgent =
+    isUrgentPriority(complaint.priority) &&
     complaint.status !== 'Resolved' &&
     complaint.status !== 'Rejected';
-  const urgentColor =
-    complaint.priority === 'Critical' ? '#7F1D1D' : COLORS.danger;
+  const urgentColor = complaint.priority === 'Critical' ? '#7F1D1D' : COLORS.danger;
+  const isClosed = complaint.status === 'Resolved' || complaint.status === 'Rejected';
 
   return (
     <TouchableOpacity
-      style={[
-        styles.card,
-        urgent && styles.urgentCard,
-        urgent && { borderLeftColor: urgentColor },
-      ]}
+      style={[styles.card, urgent && styles.urgentCard]}
       onPress={onPress}
       activeOpacity={0.9}
     >
-      {showStudent ? (
-        <View style={styles.studentRow}>
-          <Avatar uri={complaint.studentAvatar} name={complaint.studentName} size={34} />
-          <View style={styles.studentInfo}>
-            <Text style={styles.studentName} numberOfLines={1}>
-              {complaint.studentName}
-            </Text>
-            <View style={styles.studentMetaRow}>
-              <GraduationCap size={11} color={COLORS.textMuted} />
-              <Text style={styles.studentMeta} numberOfLines={1}>
-                {[complaint.studentRoll, complaint.studentDepartment]
-                  .filter(Boolean)
-                  .join(' • ') || 'Student'}
+      <View style={styles.topRow}>
+        <View style={styles.titleWrap}>
+          {showStudent ? (
+            <View style={styles.studentRow}>
+              <Avatar uri={complaint.studentAvatar} name={complaint.studentName} size={28} />
+              <Text style={styles.studentName} numberOfLines={1}>
+                {complaint.studentName}
               </Text>
+              {complaint.studentRoll ? (
+                <Text style={styles.roll} numberOfLines={1}>
+                  • {complaint.studentRoll}
+                </Text>
+              ) : null}
             </View>
-          </View>
-        </View>
-      ) : null}
-
-      <View style={styles.header}>
-        <View style={styles.titleContainer}>
-          <View style={styles.metaRow}>
-            <Text style={styles.category} numberOfLines={1}>
-              {complaint.category}
-            </Text>
-            {urgent ? (
-              <View style={[styles.urgentPill, { backgroundColor: urgentColor + '16' }]}>
-                <AlertTriangle size={9} color={urgentColor} />
-                <Text style={[styles.urgentText, { color: urgentColor }]}>URGENT</Text>
-              </View>
-            ) : null}
-          </View>
+          ) : null}
           <Text style={styles.title} numberOfLines={2}>
             {complaint.title}
           </Text>
+          <Text style={styles.category} numberOfLines={1}>
+            {complaint.category}
+          </Text>
         </View>
-        <ChevronRight size={20} color={COLORS.textMuted} />
+        <ChevronRight size={18} color={COLORS.textMuted} style={styles.chevron} />
       </View>
 
       {complaint.aiSummary ? (
-        <View style={styles.summaryBox}>
-          <Sparkles size={12} color={COLORS.accent} />
-          <Text style={styles.summaryText} numberOfLines={2}>
-            {complaint.aiSummary}
-          </Text>
-        </View>
-      ) : null}
-
-      {!complaint.aiSummary && complaint.description ? (
-        <Text style={styles.description} numberOfLines={2}>
-          {complaint.description}
+        <Text style={styles.summary} numberOfLines={2}>
+          {complaint.aiSummary}
         </Text>
       ) : null}
 
       <View style={styles.footer}>
         <View style={styles.badges}>
           <StatusBadge status={complaint.status} />
-          <View style={{ width: 8 }} />
+          <View style={{ width: 6 }} />
           <PriorityBadge priority={complaint.priority} />
         </View>
-        <View style={styles.dateContainer}>
-          <Calendar size={12} color={COLORS.textMuted} />
-          <Text style={styles.dateText} numberOfLines={1}>
-            {formatDateTime(complaint.createdAt)}
-          </Text>
+        <View style={styles.metaRight}>
+          {isClosed ? (
+            <View style={styles.durationPill}>
+              <Clock size={10} color={COLORS.textMuted} />
+              <Text style={styles.durationText}>
+                {formatDuration(complaint.createdAt, complaint.updatedAt) || 'Closed'}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.dateRow}>
+              <Calendar size={11} color={COLORS.textMuted} />
+              <Text style={styles.dateText}>{formatDateTime(complaint.createdAt)}</Text>
+            </View>
+          )}
         </View>
       </View>
+
+      {urgent ? <View style={[styles.urgentBar, { backgroundColor: urgentColor }]} /> : null}
     </TouchableOpacity>
   );
 };
@@ -105,141 +84,120 @@ const ComplaintCard = ({ complaint, onPress, showStudent = false }) => {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 20,
-    padding: 16,
-    marginBottom: 14,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderLeftWidth: 4,
-    borderLeftColor: 'transparent',
+    overflow: 'hidden',
     ...SHADOWS.soft,
   },
   urgentCard: {
-    backgroundColor: '#FFF9F8',
-    borderColor: COLORS.danger + '26',
+    borderColor: '#FECACA',
+    backgroundColor: '#FFFCFC',
+  },
+  urgentBar: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
+    borderTopLeftRadius: 16,
+    borderBottomLeftRadius: 16,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  titleWrap: {
+    flex: 1,
+    paddingRight: 6,
   },
   studentRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.divider,
-  },
-  studentInfo: {
-    marginLeft: 10,
-    flex: 1,
+    marginBottom: 6,
   },
   studentName: {
     ...TYPOGRAPHY.bodySmall,
+    fontSize: 11.5,
     fontWeight: '700',
-    color: COLORS.text,
-  },
-  studentMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
-  },
-  studentMeta: {
-    ...TYPOGRAPHY.bodySmall,
-    fontSize: 11,
-    color: COLORS.textMuted,
-    marginLeft: 4,
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 10,
-  },
-  titleContainer: {
-    flex: 1,
-    marginRight: 10,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  category: {
-    ...TYPOGRAPHY.caption,
-    fontSize: 9.5,
-    fontWeight: '800',
-    color: COLORS.primary,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    color: COLORS.textSecondary,
+    marginLeft: 7,
     flexShrink: 1,
   },
-  urgentPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 6,
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    marginLeft: 6,
-  },
-  urgentText: {
-    fontSize: 8,
-    fontWeight: '900',
-    marginLeft: 2,
-    letterSpacing: 0.4,
+  roll: {
+    ...TYPOGRAPHY.bodySmall,
+    fontSize: 10.5,
+    color: COLORS.textMuted,
+    marginLeft: 4,
+    flexShrink: 1,
   },
   title: {
     ...TYPOGRAPHY.h3,
-    fontSize: 17,
+    fontSize: 15,
     color: COLORS.text,
-    lineHeight: 22,
+    lineHeight: 20,
   },
-  summaryBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: COLORS.accent + '08',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    marginBottom: 12,
-  },
-  summaryText: {
+  category: {
     ...TYPOGRAPHY.bodySmall,
-    fontSize: 12,
-    lineHeight: 17,
-    color: COLORS.textSecondary,
-    marginLeft: 6,
-    flex: 1,
-    fontStyle: 'italic',
+    fontSize: 11,
+    color: COLORS.primary,
+    fontWeight: '600',
+    marginTop: 3,
   },
-  description: {
+  chevron: {
+    marginTop: 2,
+  },
+  summary: {
     ...TYPOGRAPHY.bodySmall,
+    fontSize: 11.5,
     color: COLORS.textSecondary,
-    marginBottom: 12,
-    lineHeight: 18,
+    lineHeight: 16,
+    marginTop: 8,
   },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginTop: 10,
+    paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: COLORS.divider,
-    paddingTop: 10,
   },
   badges: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 1,
   },
-  dateContainer: {
+  metaRight: {
+    marginLeft: 8,
+  },
+  dateRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginLeft: 8,
-    flexShrink: 0,
   },
   dateText: {
     ...TYPOGRAPHY.bodySmall,
-    fontSize: 10.5,
+    fontSize: 10,
     color: COLORS.textMuted,
+    marginLeft: 4,
+  },
+  durationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  durationText: {
+    ...TYPOGRAPHY.bodySmall,
+    fontSize: 10,
+    color: COLORS.textMuted,
+    fontWeight: '600',
     marginLeft: 4,
   },
 });
 
-export default React.memo(ComplaintCard);
+export default ComplaintCard;
