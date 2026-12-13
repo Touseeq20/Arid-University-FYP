@@ -1,5 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useRef } from 'react';
+import {
+  Animated,
+  Easing,
+  StyleSheet,
+  Text,
+  View,
+  ActivityIndicator,
+  Modal,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import BrandLogo from './BrandLogo';
 import { COLORS } from '../theme/colors';
@@ -8,195 +16,156 @@ import { TYPOGRAPHY } from '../theme/typography';
 /**
  * Branded launch animation.
  *
- * The navigator is already mounted behind this overlay, so auth/database work
- * happens while the university logo animates in. The overlay fades away and
- * unmounts itself when done.
+ * Rendered in a full-screen modal so it always covers the whole window,
+ * including the status and navigation bar areas. The navigator mounts behind
+ * it, and the overlay only fades away once the app is ready.
  */
-const AnimatedSplash = ({ onFinish, duration = 2400 }) => {
-  const logoScale = useRef(new Animated.Value(0.5)).current;
+const AnimatedSplash = ({ onFinish, ready = true, duration = 2200 }) => {
+  const logoScale = useRef(new Animated.Value(0.88)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
-  const ring1 = useRef(new Animated.Value(0)).current;
-  const ring2 = useRef(new Animated.Value(0)).current;
   const textOpacity = useRef(new Animated.Value(0)).current;
-  const textShift = useRef(new Animated.Value(16)).current;
+  const textShift = useRef(new Animated.Value(14)).current;
   const lineWidth = useRef(new Animated.Value(0)).current;
   const overlay = useRef(new Animated.Value(1)).current;
-  const shimmer = useRef(new Animated.Value(0)).current;
+
+  const startedAt = useRef(Date.now());
+  const fadeStarted = useRef(false);
   const finished = useRef(false);
 
+  const fadeOut = useCallback(() => {
+    if (fadeStarted.current) return;
+    fadeStarted.current = true;
+    Animated.timing(overlay, {
+      toValue: 0,
+      duration: 420,
+      easing: Easing.inOut(Easing.quad),
+      useNativeDriver: true,
+    }).start(() => {
+      if (!finished.current) {
+        finished.current = true;
+        onFinish?.();
+      }
+    });
+  }, [onFinish, overlay]);
+
   useEffect(() => {
-    const intro = Animated.sequence([
-      Animated.parallel([
-        Animated.spring(logoScale, {
-          toValue: 1,
-          friction: 5,
-          tension: 55,
-          useNativeDriver: true,
-        }),
-        Animated.timing(logoOpacity, {
-          toValue: 1,
-          duration: 420,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.parallel([
-        Animated.timing(textOpacity, {
-          toValue: 1,
-          duration: 420,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(textShift, {
-          toValue: 0,
-          duration: 420,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(lineWidth, {
-          toValue: 74,
-          duration: 420,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
+    const intro = Animated.parallel([
+      Animated.timing(logoScale, {
+        toValue: 1,
+        duration: 520,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(logoOpacity, {
+        toValue: 1,
+        duration: 420,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.sequence([
+        Animated.delay(200),
+        Animated.parallel([
+          Animated.timing(textOpacity, {
+            toValue: 1,
+            duration: 420,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }),
+          Animated.timing(textShift, {
+            toValue: 0,
+            duration: 420,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }),
+          Animated.timing(lineWidth, {
+            toValue: 74,
+            duration: 420,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: false,
+          }),
+        ]),
       ]),
     ]);
     intro.start();
-
-    const pulse = Animated.loop(
-      Animated.parallel([
-        Animated.sequence([
-          Animated.timing(ring1, {
-            toValue: 1,
-            duration: 1500,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.timing(ring1, { toValue: 0, duration: 0, useNativeDriver: true }),
-        ]),
-        Animated.sequence([
-          Animated.delay(500),
-          Animated.timing(ring2, {
-            toValue: 1,
-            duration: 1500,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.timing(ring2, { toValue: 0, duration: 0, useNativeDriver: true }),
-        ]),
-      ])
-    );
-    pulse.start();
-
-    const sweep = Animated.loop(
-      Animated.timing(shimmer, {
-        toValue: 1,
-        duration: 1600,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      })
-    );
-    sweep.start();
-
-    const timer = setTimeout(() => {
-      Animated.timing(overlay, {
-        toValue: 0,
-        duration: 480,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      }).start(() => {
-        pulse.stop();
-        sweep.stop();
-        if (!finished.current) {
-          finished.current = true;
-          onFinish?.();
-        }
-      });
-    }, duration);
-
-    return () => {
-      clearTimeout(timer);
-      intro.stop();
-      pulse.stop();
-      sweep.stop();
-    };
+    return () => intro.stop();
   }, []);
 
-  const ringStyle = (value) => ({
-    opacity: value.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }),
-    transform: [
-      { scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 2.1] }) },
-    ],
-  });
+  useEffect(() => {
+    if (!ready) return undefined;
+    const remaining = Math.max(0, duration - (Date.now() - startedAt.current));
+    const timer = setTimeout(fadeOut, remaining);
+    return () => clearTimeout(timer);
+  }, [ready, duration, fadeOut]);
 
-  const shimmerStyle = {
-    transform: [
-      {
-        translateX: shimmer.interpolate({
-          inputRange: [0, 1],
-          outputRange: [-90, 110],
-        }),
-      },
-      { rotate: '18deg' },
-    ],
-  };
+  useEffect(() => {
+    // Safety net so the splash can never get stuck if auth loading hangs.
+    const fallback = setTimeout(fadeOut, duration + 6000);
+    return () => clearTimeout(fallback);
+  }, [duration, fadeOut]);
 
   return (
-    <Animated.View style={[styles.overlay, { opacity: overlay }]} pointerEvents="auto">
-      <LinearGradient
-        colors={['#04351C', '#0B6B3A', '#0F8A4A']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
+    <Modal
+      visible
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={() => {}}
+    >
+      <Animated.View style={[styles.overlay, { opacity: overlay }]} pointerEvents="auto">
+        <LinearGradient
+          colors={['#04351C', '#0B6B3A', '#0F8A4A']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
 
-      <View style={styles.decorTop} />
-      <View style={styles.decorBottom} />
-      <View style={styles.decorGold} />
+        <View style={styles.decorTop} />
+        <View style={styles.decorBottom} />
+        <View style={styles.decorGold} />
 
-      <View style={styles.center}>
-        <View style={styles.logoWrap}>
-          <Animated.View style={[styles.ring, ringStyle(ring1)]} />
-          <Animated.View style={[styles.ring, ringStyle(ring2)]} />
+        <View style={styles.center}>
+          <View style={styles.logoWrap}>
+            <View style={styles.ringOuter} />
+            <View style={styles.ringInner} />
+            <Animated.View
+              style={[
+                styles.logoCircle,
+                { opacity: logoOpacity, transform: [{ scale: logoScale }] },
+              ]}
+            >
+              <BrandLogo width={104} height={104} />
+            </Animated.View>
+          </View>
+
           <Animated.View
             style={[
-              styles.logoCircle,
-              { opacity: logoOpacity, transform: [{ scale: logoScale }] },
+              styles.textBlock,
+              { opacity: textOpacity, transform: [{ translateY: textShift }] },
             ]}
           >
-            <BrandLogo width={104} height={104} />
-            <Animated.View style={[styles.shimmer, shimmerStyle]} />
+            <Text style={styles.uni}>PMAS Arid Agriculture University</Text>
+            <Animated.View style={[styles.goldLine, { width: lineWidth }]} />
+            <Text style={styles.appName}>CampusCare</Text>
+            <Text style={styles.tagline}>AI-Powered Complaint Management</Text>
           </Animated.View>
         </View>
 
-        <Animated.View
-          style={[
-            styles.textBlock,
-            { opacity: textOpacity, transform: [{ translateY: textShift }] },
-          ]}
-        >
-          <Text style={styles.uni}>PMAS Arid Agriculture University</Text>
-          <Animated.View style={[styles.goldLine, { width: lineWidth }]} />
-          <Text style={styles.appName}>CampusCare</Text>
-          <Text style={styles.tagline}>AI-Powered Complaint Management</Text>
-        </Animated.View>
-      </View>
-
-      <View style={styles.footer}>
-        <ActivityIndicator size="small" color="rgba(255,255,255,0.9)" />
-        <Text style={styles.footerText}>Preparing your portal…</Text>
-      </View>
-    </Animated.View>
+        <View style={styles.footer}>
+          <ActivityIndicator size="small" color="rgba(255,255,255,0.9)" />
+          <Text style={styles.footerText}>Preparing your portal…</Text>
+        </View>
+      </Animated.View>
+    </Modal>
   );
 };
 
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#04351C',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 999,
-    elevation: 999,
   },
   decorTop: {
     position: 'absolute',
@@ -230,18 +199,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
   },
   logoWrap: {
-    width: 190,
-    height: 190,
+    width: 210,
+    height: 210,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ring: {
+  ringOuter: {
     position: 'absolute',
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.55)',
+    width: 204,
+    height: 204,
+    borderRadius: 102,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+  },
+  ringInner: {
+    position: 'absolute',
+    width: 174,
+    height: 174,
+    borderRadius: 87,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
   },
   logoCircle: {
     width: 150,
@@ -259,16 +236,9 @@ const styles = StyleSheet.create({
     shadowRadius: 22,
     elevation: 12,
   },
-  shimmer: {
-    position: 'absolute',
-    top: -40,
-    bottom: -40,
-    width: 42,
-    backgroundColor: 'rgba(255,255,255,0.35)',
-  },
   textBlock: {
     alignItems: 'center',
-    marginTop: 26,
+    marginTop: 22,
   },
   uni: {
     ...TYPOGRAPHY.h3,

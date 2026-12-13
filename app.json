@@ -6,6 +6,10 @@
     "orientation": "portrait",
     "icon": "./logo.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#04351C",
+      "resizeMode": "contain"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "edu.uaar.campuscare"
