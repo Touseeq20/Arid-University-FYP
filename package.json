@@ -10,8 +10,19 @@
     "test": "jest"
   },
   "dependencies": {
+    "@react-native-async-storage/async-storage": "^1.24.0",
+    "@react-navigation/bottom-tabs": "^7.16.0",
+    "@react-navigation/native": "^7.2.4",
+    "@react-navigation/stack": "^7.9.1",
+    "lucide-react-native": "^1.14.0",
     "react": "18.3.1",
-    "react-native": "0.76.6"
+    "react-native": "0.76.6",
+    "react-native-gesture-handler": "^2.21.2",
+    "react-native-reanimated": "^3.16.1",
+    "react-native-safe-area-context": "^5.7.0",
+    "react-native-screens": "^3.34.0",
+    "react-native-svg": "^15.15.5",
+    "react-native-vector-icons": "^10.3.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
