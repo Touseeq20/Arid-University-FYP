@@ -17,7 +17,6 @@ import Header from '../../components/Header';
 import InputField from '../../components/InputField';
 import CustomButton from '../../components/CustomButton';
 import Avatar from '../../components/Avatar';
-import BrandLogo from '../../components/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
 import { Camera, LogOut, Mail, ShieldCheck, Building2, UserCog } from 'lucide-react-native';
 
@@ -118,9 +117,8 @@ const AdminProfile = () => {
         showsVerticalScrollIndicator={false}
       >
         <LinearGradient colors={GRADIENTS.primaryDark} style={styles.hero}>
-          <View style={styles.heroWatermark}>
-            <BrandLogo width={120} height={120} style={{ opacity: 0.08 }} />
-          </View>
+          <View style={styles.heroDecor1} />
+          <View style={styles.heroDecor2} />
           <TouchableOpacity style={styles.avatarWrap} onPress={handlePhoto} activeOpacity={0.9}>
             <Avatar uri={avatar} name={name || user.name} size={92} />
             <View style={styles.cameraBadge}>
@@ -218,10 +216,23 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...SHADOWS.medium,
   },
-  heroWatermark: {
+  heroDecor1: {
     position: 'absolute',
-    right: -20,
-    top: -10,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    top: -50,
+    right: -30,
+  },
+  heroDecor2: {
+    position: 'absolute',
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    bottom: -30,
+    left: -10,
   },
   avatarWrap: {
     position: 'relative',

@@ -220,25 +220,45 @@ const AdminComplaintDetail = ({ route, navigation }) => {
         </TouchableOpacity>
 
         <View style={styles.summaryCard}>
-          <View style={styles.topMeta}>
-            <View style={styles.refPill}>
-              <Hash size={10} color={COLORS.textSecondary} />
-              <Text style={styles.refText}>{complaintRef(complaint.id)}</Text>
+          <LinearGradient
+            colors={['#0B6B3A', '#149157', '#1C8F8A']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.summaryHero}
+          >
+            <View style={styles.summaryHeroDecor} />
+            <View style={styles.topMeta}>
+              <View style={styles.refPill}>
+                <Hash size={10} color="rgba(255,255,255,0.85)" />
+                <Text style={styles.refText}>{complaintRef(complaint.id)}</Text>
+              </View>
+              <View style={styles.statusPill}>
+                <View style={[styles.statusDot, { backgroundColor: statusConfig.color }]} />
+                <Text style={styles.statusText}>{statusConfig.label}</Text>
+              </View>
             </View>
-            <View style={[styles.statusPill, { backgroundColor: statusConfig.color + '14' }]}>
-              <View style={[styles.statusDot, { backgroundColor: statusConfig.color }]} />
-              <Text style={[styles.statusText, { color: statusConfig.color }]}>{statusConfig.label}</Text>
+
+            <Text style={styles.title}>{complaint.title}</Text>
+
+            <View style={styles.metaLine}>
+              <Calendar size={12} color="rgba(255,255,255,0.8)" />
+              <Text style={styles.metaText}>{formatDateTime(complaint.createdAt)}</Text>
+              <Text style={styles.metaDot}>•</Text>
+              <Text style={styles.metaText} numberOfLines={1}>{complaint.category}</Text>
             </View>
-          </View>
+          </LinearGradient>
 
-          <Text style={styles.title}>{complaint.title}</Text>
-
-          <View style={styles.metaLine}>
-            <Calendar size={12} color={COLORS.textMuted} />
-            <Text style={styles.metaText}>{formatDateTime(complaint.createdAt)}</Text>
-            <Text style={styles.metaDot}>•</Text>
-            <Text style={styles.metaText} numberOfLines={1}>{complaint.category}</Text>
-          </View>
+          {complaint.aiSummary ? (
+            <View style={styles.aiSummaryCard}>
+              <View style={styles.aiSummaryIcon}>
+                <Sparkles size={14} color={COLORS.white} />
+              </View>
+              <View style={styles.aiSummaryBody}>
+                <Text style={styles.aiSummaryLabel}>AI SUMMARY</Text>
+                <Text style={styles.aiSummary}>{complaint.aiSummary}</Text>
+              </View>
+            </View>
+          ) : null}
 
           {isClosed ? (
             <View style={[styles.closedBanner, complaint.status === 'Resolved' ? styles.resolvedBanner : styles.rejectedBanner]}>
@@ -266,12 +286,6 @@ const AdminComplaintDetail = ({ route, navigation }) => {
 
           {showDetails ? (
             <View style={styles.detailsBox}>
-              {complaint.aiSummary ? (
-                <View style={styles.summaryRow}>
-                  <Sparkles size={13} color={COLORS.accent} />
-                  <Text style={styles.aiSummary}>{complaint.aiSummary}</Text>
-                </View>
-              ) : null}
               <Text style={styles.description}>{complaint.description}</Text>
               {hasOriginal ? (
                 <>
@@ -405,17 +419,24 @@ const styles = StyleSheet.create({
   studentName: { ...TYPOGRAPHY.bodySmall, fontSize: 14, fontWeight: '700', color: COLORS.text },
   studentMeta: { ...TYPOGRAPHY.bodySmall, fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
 
-  summaryCard: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: COLORS.border, marginBottom: 10 },
-  topMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  refPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.background, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  refText: { ...TYPOGRAPHY.caption, fontSize: 9, color: COLORS.textSecondary, fontWeight: '800', marginLeft: 4, letterSpacing: 0.4 },
-  statusPill: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 },
+  summaryCard: { backgroundColor: COLORS.surface, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: COLORS.border, marginBottom: 10, ...SHADOWS.soft },
+  summaryHero: { borderRadius: 14, padding: 14, overflow: 'hidden' },
+  summaryHeroDecor: { position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.08)', top: -45, right: -25 },
+  topMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  refPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  refText: { ...TYPOGRAPHY.caption, fontSize: 9, color: COLORS.white, fontWeight: '800', marginLeft: 4, letterSpacing: 0.4 },
+  statusPill: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.92)' },
   statusDot: { width: 6, height: 6, borderRadius: 3, marginRight: 5 },
-  statusText: { ...TYPOGRAPHY.bodySmall, fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
-  title: { ...TYPOGRAPHY.h3, fontSize: 18, color: COLORS.text, lineHeight: 24 },
-  metaLine: { flexDirection: 'row', alignItems: 'center', marginTop: 8, flexWrap: 'wrap' },
-  metaText: { ...TYPOGRAPHY.bodySmall, fontSize: 11, color: COLORS.textMuted, marginLeft: 5, flexShrink: 1 },
-  metaDot: { marginHorizontal: 6, color: COLORS.textMuted, fontSize: 11 },
+  statusText: { ...TYPOGRAPHY.bodySmall, fontSize: 10, fontWeight: '800', textTransform: 'uppercase', color: COLORS.text },
+  title: { ...TYPOGRAPHY.h3, fontSize: 19, color: COLORS.white, lineHeight: 25 },
+  metaLine: { flexDirection: 'row', alignItems: 'center', marginTop: 10, flexWrap: 'wrap' },
+  metaText: { ...TYPOGRAPHY.bodySmall, fontSize: 11, color: 'rgba(255,255,255,0.88)', marginLeft: 5, flexShrink: 1 },
+  metaDot: { marginHorizontal: 6, color: 'rgba(255,255,255,0.7)', fontSize: 11 },
+  aiSummaryCard: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#FFF8E7', borderRadius: 12, padding: 12, marginTop: 12, borderWidth: 1, borderColor: '#F3D58A' },
+  aiSummaryIcon: { width: 28, height: 28, borderRadius: 9, backgroundColor: COLORS.accent, justifyContent: 'center', alignItems: 'center', marginRight: 10 },
+  aiSummaryBody: { flex: 1 },
+  aiSummaryLabel: { ...TYPOGRAPHY.caption, fontSize: 8.5, fontWeight: '800', color: '#A16207', letterSpacing: 0.6, marginBottom: 3 },
+  aiSummary: { ...TYPOGRAPHY.bodySmall, fontSize: 12, color: '#6B4E00', lineHeight: 17 },
 
   closedBanner: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, padding: 10, marginTop: 12 },
   resolvedBanner: { backgroundColor: COLORS.success + '10' },
@@ -427,8 +448,6 @@ const styles = StyleSheet.create({
   detailsToggle: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginTop: 12, paddingVertical: 2 },
   detailsToggleText: { ...TYPOGRAPHY.bodySmall, fontSize: 11.5, fontWeight: '700', color: COLORS.primary, marginRight: 4 },
   detailsBox: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.divider },
-  summaryRow: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: COLORS.accent + '08', borderRadius: 10, padding: 9, marginBottom: 10 },
-  aiSummary: { ...TYPOGRAPHY.bodySmall, fontSize: 11.5, color: COLORS.textSecondary, lineHeight: 16, marginLeft: 7, flex: 1 },
   description: { ...TYPOGRAPHY.body, fontSize: 13.5, color: COLORS.text, lineHeight: 20 },
   originalToggle: { marginTop: 10 },
   originalToggleText: { ...TYPOGRAPHY.bodySmall, fontSize: 11, color: COLORS.primary, fontWeight: '700' },
