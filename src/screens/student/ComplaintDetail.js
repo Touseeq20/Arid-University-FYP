@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, GRADIENTS, SHADOWS } from '../../theme/colors';
@@ -17,11 +18,14 @@ import Header from '../../components/Header';
 import Avatar from '../../components/Avatar';
 import ComplaintProgress from '../../components/ComplaintProgress';
 import ConversationThread from '../../components/ConversationThread';
+import VoiceInputButton from '../../components/VoiceInputButton';
 import { useAuth } from '../../context/AuthContext';
 import { useComplaints } from '../../context/ComplaintContext';
+import { rewriteReply } from '../../services/ai';
 import {
   complaintRef,
   formatDateTime,
+  formatDuration,
   getPriorityConfig,
   getStatusConfig,
 } from '../../utils/dummyData';
@@ -43,7 +47,9 @@ const ComplaintDetail = ({ route, navigation }) => {
   const { complaints, addReply, markComplaintRead } = useComplaints();
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [isRewriting, setIsRewriting] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
+  const chatScrollRef = useRef(null);
 
   const complaint = useMemo(
     () => complaints.find((c) => c.id === complaintId),
@@ -89,9 +95,31 @@ const ComplaintDetail = ({ route, navigation }) => {
   const hasOriginal =
     Boolean(originalText.trim()) &&
     originalText.trim() !== (complaint.description || '').trim();
+  const isClosed = complaint.status === 'Resolved' || complaint.status === 'Rejected';
+  const closedEntry = [...(complaint.history || [])].reverse().find((h) => h.status === 'Resolved' || h.status === 'Rejected');
+  const closedAt = closedEntry?.createdAt || (isClosed ? complaint.updatedAt : null);
+  const resolutionDuration = formatDuration(complaint.createdAt, closedAt);
+
+  const handleAiRewrite = async () => {
+    if (isRewriting) return;
+    if (!message.trim()) {
+      Alert.alert('Write a draft first', 'Type your message, then improve it with AI.');
+      return;
+    }
+    setIsRewriting(true);
+    try {
+      const text = await rewriteReply({ text: message, complaint });
+      if (text) setMessage(text);
+    } catch (e) {
+      Alert.alert('AI unavailable', 'Please write the message manually.');
+    } finally {
+      setIsRewriting(false);
+    }
+  };
 
   const handleSend = async () => {
-    if (!message.trim() || sending) return;
+    const text = message.trim();
+    if (!text || sending) return;
     setSending(true);
     try {
       await addReply({
@@ -99,9 +127,10 @@ const ComplaintDetail = ({ route, navigation }) => {
         senderId: user.id,
         senderName: user.name,
         senderRole: 'student',
-        message,
+        message: text,
       });
       setMessage('');
+      setTimeout(() => chatScrollRef.current?.scrollToEnd?.({ animated: true }), 120);
     } catch (e) {
       Alert.alert('Error', 'Could not send your message. Please try again.');
     } finally {
@@ -116,6 +145,7 @@ const ComplaintDetail = ({ route, navigation }) => {
     >
       <Header title="Complaint Details" showBack />
       <ScrollView
+        ref={chatScrollRef}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -225,13 +255,34 @@ const ComplaintDetail = ({ route, navigation }) => {
             <View style={styles.inputWrap}>
               <TextInput
                 style={styles.input}
-                placeholder="Write a message to administration..."
+                placeholder="Write a message..."
                 placeholderTextColor={COLORS.textMuted}
                 value={message}
                 onChangeText={setMessage}
                 multiline
               />
             </View>
+            <VoiceInputButton
+              onUnavailable={() =>
+                Alert.alert(
+                  'Voice input',
+                  'Use your phone keyboard microphone to dictate text into this field.'
+                )
+              }
+              style={styles.micBtn}
+            />
+            <TouchableOpacity
+              style={styles.aiBtn}
+              onPress={handleAiRewrite}
+              disabled={isRewriting}
+              activeOpacity={0.85}
+            >
+              {isRewriting ? (
+                <ActivityIndicator size="small" color={COLORS.accent} />
+              ) : (
+                <Sparkles size={16} color={COLORS.accent} />
+              )}
+            </TouchableOpacity>
             <TouchableOpacity
               onPress={handleSend}
               disabled={!message.trim() || sending}
@@ -246,7 +297,7 @@ const ComplaintDetail = ({ route, navigation }) => {
                 }
                 style={styles.sendButton}
               >
-                <Send size={16} color={COLORS.white} />
+                {sending ? <ActivityIndicator size="small" color={COLORS.white} /> : <Send size={16} color={COLORS.white} />}
               </LinearGradient>
             </TouchableOpacity>
           </View>
@@ -552,7 +603,8 @@ const styles = StyleSheet.create({
   },
   inputWrap: {
     flex: 1,
-    marginHorizontal: 8,
+    marginLeft: 8,
+    marginRight: 6,
     backgroundColor: COLORS.background,
     borderRadius: 14,
     borderWidth: 1,
@@ -567,6 +619,20 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     paddingVertical: 8,
     maxHeight: 100,
+  },
+  micBtn: {
+    marginRight: 6,
+    marginBottom: 1,
+  },
+  aiBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: COLORS.accent + '10',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 6,
+    marginBottom: 1,
   },
   sendWrap: {
     borderRadius: 12,

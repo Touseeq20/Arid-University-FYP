@@ -184,7 +184,7 @@ const CreateComplaint = ({ navigation }) => {
           </View>
           <Text style={styles.introTitle}>Tell us what happened</Text>
           <Text style={styles.introText}>
-            Write in English or Roman Urdu. Our AI will prepare the title, category,
+            Describe your issue clearly. AI will prepare the title, category,
             priority and summary automatically when you submit.
           </Text>
         </LinearGradient>
@@ -245,8 +245,8 @@ const CreateComplaint = ({ navigation }) => {
                 onText={handleChange}
                 onUnavailable={() =>
                   Alert.alert(
-                    'Voice Input',
-                    'Aap phone keyboard ke microphone icon se bol kar likh sakte hain.'
+                    'Voice input',
+                    'Use your phone keyboard microphone to dictate text into this field.'
                   )
                 }
               />

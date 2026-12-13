@@ -165,7 +165,11 @@ const AdminComplaintDetail = ({ route, navigation }) => {
     try {
       // When the conversation starts, move to In Progress automatically.
       if (complaint.status === 'Submitted' || complaint.status === 'Under Review') {
-        await updateComplaintStatus(complaint.id, 'In Progress', user.id);
+        try {
+          await updateComplaintStatus(complaint.id, 'In Progress', user.id);
+        } catch (e) {
+          // Status update is best-effort; the reply should still be sent.
+        }
       }
       await addReply({
         complaintId: complaint.id,
@@ -327,7 +331,15 @@ const AdminComplaintDetail = ({ route, navigation }) => {
               multiline
             />
           </View>
-          <VoiceInputButton onUnavailable={() => Alert.alert('Voice input', 'Keyboard microphone use kar sakte hain.')} style={styles.micBtn} />
+          <VoiceInputButton
+            onUnavailable={() =>
+              Alert.alert(
+                'Voice input',
+                'Use your phone keyboard microphone to dictate text into this field.'
+              )
+            }
+            style={styles.micBtn}
+          />
           <TouchableOpacity style={styles.aiBtn} onPress={handleAiRewrite} disabled={isRewriting} activeOpacity={0.85}>
             {isRewriting ? <ActivityIndicator size="small" color={COLORS.accent} /> : <Sparkles size={16} color={COLORS.accent} />}
           </TouchableOpacity>

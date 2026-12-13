@@ -17,9 +17,11 @@ const VoiceInputButton = ({ onUnavailable, style }) => {
       onUnavailable();
       return;
     }
-    Alert.alert('Voice Input', 'Aap phone keyboard ke microphone icon se bol kar likh sakte hain.', [
-      { text: 'Got it' },
-    ]);
+    Alert.alert(
+      'Voice input',
+      'Use your phone keyboard microphone to dictate text into this field.',
+      [{ text: 'OK' }]
+    );
   };
 
   return (

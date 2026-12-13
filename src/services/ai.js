@@ -379,7 +379,7 @@ export const analyzeComplaint = async ({ description }) => {
     {
       role: 'system',
       content:
-        `You are an assistant for a university complaint management system. A student writes a complaint in informal English or Roman Urdu. ` +
+        `You are an assistant for a university complaint management system. A student writes a complaint in plain English. ` +
         `Rewrite it as a clear, factual, professional complaint in English without adding new facts or promises. ` +
         `Create a short title (max 8 words), choose the best category from this list: ${CATEGORY_PROMPT}. ` +
         `Assign priority from real-world context and seriousness, not only keywords: ` +
