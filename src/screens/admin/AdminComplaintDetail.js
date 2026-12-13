@@ -230,7 +230,7 @@ const AdminComplaintDetail = ({ route, navigation }) => {
             <View style={styles.topMeta}>
               <View style={styles.refPill}>
                 <Hash size={10} color="rgba(255,255,255,0.85)" />
-                <Text style={styles.refText}>{complaintRef(complaint.id)}</Text>
+                <Text style={styles.refText}>{complaintRef(complaint)}</Text>
               </View>
               <View style={styles.statusPill}>
                 <View style={[styles.statusDot, { backgroundColor: statusConfig.color }]} />

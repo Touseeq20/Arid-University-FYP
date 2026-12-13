@@ -6,7 +6,7 @@ import StatusBadge from './StatusBadge';
 import PriorityBadge from './PriorityBadge';
 import Avatar from './Avatar';
 import { ChevronRight, Calendar, Clock } from 'lucide-react-native';
-import { formatDateTime, formatDuration, isUrgentPriority } from '../utils/dummyData';
+import { complaintRef, formatDateTime, formatDuration, isUrgentPriority } from '../utils/dummyData';
 
 const ComplaintCard = ({ complaint, onPress, showStudent = false }) => {
   const urgent =

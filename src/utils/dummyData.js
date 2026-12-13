@@ -40,7 +40,7 @@ export const isOpenStatus = (status) =>
 export const PRIORITY_SORT_ORDER = ['Critical', 'High', 'Medium', 'Low'];
 
 export const STATUSES = {
-  SUBMITTED: { label: 'Submitted', color: '#64748B' },
+  SUBMITTED: { label: 'New', color: '#6366F1' },
   UNDER_REVIEW: { label: 'Under Review', color: '#F59E0B' },
   IN_PROGRESS: { label: 'In Progress', color: '#3B82F6' },
   RESOLVED: { label: 'Resolved', color: '#10B981' },
@@ -187,8 +187,18 @@ export const initialsOf = (name = '') =>
     .join('') || '?';
 
 // Human-friendly reference number shown on complaint screens.
-export const complaintRef = (id = '') => {
-  const digits = String(id).replace(/\D/g, '');
+export const complaintRef = (complaintOrId = '', complaintNo) => {
+  const no =
+    typeof complaintOrId === 'object' && complaintOrId
+      ? complaintOrId.complaintNo ?? complaintOrId.complaint_no
+      : complaintNo;
+  if (no !== undefined && no !== null && no !== '') {
+    return `CMP-${String(no).padStart(4, '0')}`;
+  }
+  const id =
+    typeof complaintOrId === 'object' && complaintOrId ? complaintOrId.id : complaintOrId;
+  const digits = String(id || '').replace(/\D/g, '');
   if (digits) return `CMP-${digits.slice(-6).padStart(4, '0')}`;
-  return `CMP-${String(id).slice(-6).toUpperCase()}`;
+  const tail = String(id || '').slice(-6).toUpperCase();
+  return tail ? `CMP-${tail}` : 'CMP-0000';
 };

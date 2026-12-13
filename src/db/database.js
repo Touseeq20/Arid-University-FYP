@@ -103,7 +103,7 @@ const migrateSchema = async (db) => {
   const columns = await db.getAllAsync('PRAGMA table_info(complaints)');
   const names = new Set(columns.map((c) => c.name));
 
-  const addColumn = async (name, definition) => {
+    const addColumn = async (name, definition) => {
     if (!names.has(name)) {
       await db.execAsync(`ALTER TABLE complaints ADD COLUMN ${definition}`);
     }
@@ -113,6 +113,20 @@ const migrateSchema = async (db) => {
   await addColumn('ai_summary', 'ai_summary TEXT');
   await addColumn('ai_category', 'ai_category TEXT');
   await addColumn('ai_priority', 'ai_priority TEXT');
+  await addColumn('complaint_no', 'complaint_no INTEGER');
+
+  // Backfill complaint numbers for existing rows (stable order by creation time).
+  const missingNo = await db.getAllAsync(
+    `SELECT id FROM complaints WHERE complaint_no IS NULL OR complaint_no = 0 ORDER BY created_at ASC, rowid ASC`
+  );
+  if (missingNo.length > 0) {
+    const maxRow = await db.getFirstAsync('SELECT MAX(complaint_no) AS maxNo FROM complaints');
+    let nextNo = Number(maxRow?.maxNo || 0) + 1;
+    for (const row of missingNo) {
+      await db.runAsync('UPDATE complaints SET complaint_no = ? WHERE id = ?', [nextNo, row.id]);
+      nextNo += 1;
+    }
+  }
 
   await db.execAsync(
     `UPDATE complaints
@@ -602,6 +616,7 @@ export const getComplaints = async () => {
 
   return rows.map((c) => ({
     id: c.id,
+    complaintNo: c.complaint_no || null,
     studentId: c.student_id,
     studentName: c.student_name,
     studentDepartment: c.student_department || '',
@@ -646,13 +661,15 @@ export const createComplaint = async ({
   const priorityValue = safePriority(priority);
   const aiCategoryValue = normalizeCategory(aiCategory || categoryValue);
   const aiPriorityValue = safePriority(aiPriority || priorityValue);
+  const maxRow = await db.getFirstAsync('SELECT MAX(complaint_no) AS maxNo FROM complaints');
+  const complaintNo = Number(maxRow?.maxNo || 0) + 1;
 
   await db.runAsync(
     `INSERT INTO complaints
        (id, student_id, title, description, original_description, category, priority,
         status, assigned_department, ai_summary, ai_reason, ai_category, ai_priority,
-        created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'Submitted', NULL, ?, ?, ?, ?, ?, ?)`,
+        complaint_no, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'Submitted', NULL, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       studentId,
@@ -665,6 +682,7 @@ export const createComplaint = async ({
       aiReason || null,
       aiCategoryValue,
       aiPriorityValue,
+      complaintNo,
       now,
       now,
     ]

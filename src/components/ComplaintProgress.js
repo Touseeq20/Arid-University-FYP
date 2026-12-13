@@ -6,7 +6,7 @@ import { FileText, Eye, Wrench, CheckCircle2, XCircle } from 'lucide-react-nativ
 import { normalizeStatus } from '../utils/dummyData';
 
 const STEPS = [
-  { key: 'Submitted', label: 'Submitted', Icon: FileText },
+  { key: 'Submitted', label: 'New', Icon: FileText },
   { key: 'Under Review', label: 'Under Review', Icon: Eye },
   { key: 'In Progress', label: 'In Progress', Icon: Wrench },
   { key: 'Resolved', label: 'Resolved', Icon: CheckCircle2 },

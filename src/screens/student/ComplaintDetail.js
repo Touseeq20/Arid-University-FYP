@@ -160,7 +160,7 @@ const ComplaintDetail = ({ route, navigation }) => {
           <View style={styles.heroTopRow}>
             <View style={styles.refPill}>
               <Hash size={11} color={COLORS.white} />
-              <Text style={styles.refText}>{complaintRef(complaint.id)}</Text>
+              <Text style={styles.refText}>{complaintRef(complaint)}</Text>
             </View>
             <View style={styles.heroStatusPill}>
               <View style={[styles.heroStatusDot, { backgroundColor: statusConfig.color }]} />
