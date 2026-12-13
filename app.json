@@ -1,17 +1,19 @@
 {
   "expo": {
-    "name": "MyApp",
-    "slug": "myapp",
+    "name": "PMAS Arid University",
+    "slug": "pmas-arid-university",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./logo.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "edu.uaar.campuscare"
     },
     "android": {
+      "package": "edu.uaar.campuscare",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B6B3A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

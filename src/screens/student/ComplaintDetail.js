@@ -1,84 +1,258 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { COLORS } from '../../theme/colors';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { COLORS, GRADIENTS, SHADOWS } from '../../theme/colors';
 import { TYPOGRAPHY } from '../../theme/typography';
 import Header from '../../components/Header';
-import StatusBadge from '../../components/StatusBadge';
-import PriorityBadge from '../../components/PriorityBadge';
+import Avatar from '../../components/Avatar';
+import ComplaintProgress from '../../components/ComplaintProgress';
+import ConversationThread from '../../components/ConversationThread';
+import { useAuth } from '../../context/AuthContext';
 import { useComplaints } from '../../context/ComplaintContext';
-import { Calendar, User, Tag } from 'lucide-react-native';
+import {
+  complaintRef,
+  formatDateTime,
+  getPriorityConfig,
+  getStatusConfig,
+} from '../../utils/dummyData';
+import {
+  Calendar,
+  Send,
+  Hash,
+  Sparkles,
+  MessageSquare,
+  Inbox,
+  ChevronLeft,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react-native';
 
-const ComplaintDetail = ({ route }) => {
+const ComplaintDetail = ({ route, navigation }) => {
   const { complaintId } = route.params;
-  const { complaints } = useComplaints();
-  
-  const complaint = complaints.find(c => c.id === complaintId);
+  const { user } = useAuth();
+  const { complaints, addReply, markComplaintRead } = useComplaints();
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
 
-  if (!complaint) return null;
+  const complaint = useMemo(
+    () => complaints.find((c) => c.id === complaintId),
+    [complaints, complaintId]
+  );
 
-  const formattedDate = new Date(complaint.createdAt).toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const isOwner = Boolean(complaint && user && complaint.studentId === user.id);
+
+  useEffect(() => {
+    if (isOwner) {
+      markComplaintRead(complaintId);
+    }
+  }, [isOwner, complaintId]);
+
+  if (!complaint || !isOwner) {
+    return (
+      <View style={styles.container}>
+        <Header title="Complaint Details" showBack />
+        <View style={styles.notFound}>
+          <View style={styles.notFoundIcon}>
+            <Inbox size={30} color={COLORS.primary} />
+          </View>
+          <Text style={styles.notFoundTitle}>Complaint not found</Text>
+          <Text style={styles.notFoundText}>
+            This complaint may have been removed or is not available for your account.
+          </Text>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() => navigation.goBack()}
+            activeOpacity={0.85}
+          >
+            <ChevronLeft size={16} color={COLORS.white} />
+            <Text style={styles.backBtnText}>Go back</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  const statusConfig = getStatusConfig(complaint.status);
+  const priorityConfig = getPriorityConfig(complaint.priority);
+  const originalText = complaint.originalDescription || '';
+  const hasOriginal =
+    Boolean(originalText.trim()) &&
+    originalText.trim() !== (complaint.description || '').trim();
+
+  const handleSend = async () => {
+    if (!message.trim() || sending) return;
+    setSending(true);
+    try {
+      await addReply({
+        complaintId: complaint.id,
+        senderId: user.id,
+        senderName: user.name,
+        senderRole: 'student',
+        message,
+      });
+      setMessage('');
+    } catch (e) {
+      Alert.alert('Error', 'Could not send your message. Please try again.');
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
-    <View style={styles.container}>
-      <Header title="Details" showBack />
-      
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.statusSection}>
-          <StatusBadge status={complaint.status} />
-          <PriorityBadge priority={complaint.priority} />
-        </View>
-
-        <Text style={styles.title}>{complaint.title}</Text>
-        
-        <View style={styles.metaContainer}>
-          <View style={styles.metaItem}>
-            <Calendar size={16} color={COLORS.textSecondary} />
-            <Text style={styles.metaText}>{formattedDate}</Text>
-          </View>
-          <View style={styles.metaItem}>
-            <Tag size={16} color={COLORS.textSecondary} />
-            <Text style={styles.metaText}>{complaint.category}</Text>
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.sectionTitle}>Description</Text>
-        <Text style={styles.description}>{complaint.description}</Text>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.sectionTitle}>Responses</Text>
-        {complaint.replies.length > 0 ? (
-          complaint.replies.map((reply, index) => (
-            <View key={index} style={styles.replyCard}>
-              <View style={styles.replyHeader}>
-                <View style={styles.replyAvatar}>
-                  <Text style={styles.avatarText}>{reply.sender[0]}</Text>
-                </View>
-                <View>
-                  <Text style={styles.replySender}>{reply.sender}</Text>
-                  <Text style={styles.replyTime}>
-                    {new Date(reply.createdAt).toLocaleDateString()}
-                  </Text>
-                </View>
-              </View>
-              <Text style={styles.replyMessage}>{reply.message}</Text>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={styles.container}
+    >
+      <Header title="Complaint Details" showBack />
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <LinearGradient
+          colors={GRADIENTS.primary}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
+        >
+          <View style={styles.heroDecor1} />
+          <View style={styles.heroTopRow}>
+            <View style={styles.refPill}>
+              <Hash size={11} color={COLORS.white} />
+              <Text style={styles.refText}>{complaintRef(complaint.id)}</Text>
             </View>
-          ))
-        ) : (
-          <View style={styles.emptyReplies}>
-            <Text style={styles.emptyRepliesText}>No responses yet. Please wait for an admin to review.</Text>
+            <View style={styles.heroStatusPill}>
+              <View style={[styles.heroStatusDot, { backgroundColor: statusConfig.color }]} />
+              <Text style={styles.heroStatusText}>{statusConfig.label}</Text>
+            </View>
           </View>
-        )}
+
+          <Text style={styles.heroTitle}>{complaint.title}</Text>
+
+          <View style={styles.heroMetaRow}>
+            <Calendar size={12} color="rgba(255,255,255,0.75)" />
+            <Text style={styles.heroMetaText}>{formatDateTime(complaint.createdAt)}</Text>
+          </View>
+
+          <View style={styles.heroFooter}>
+            <Text style={styles.heroCategory} numberOfLines={1}>
+              {complaint.category}
+            </Text>
+            <View style={[styles.heroPriorityPill, { backgroundColor: priorityConfig.color }]}>
+              <Text style={styles.heroPriorityText}>{priorityConfig.label}</Text>
+            </View>
+          </View>
+        </LinearGradient>
+
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>PROGRESS</Text>
+          <ComplaintProgress status={complaint.status} />
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>COMPLAINT</Text>
+
+          {complaint.aiSummary ? (
+            <View style={styles.summaryBox}>
+              <View style={styles.summaryIcon}>
+                <Sparkles size={13} color={COLORS.accent} />
+              </View>
+              <View style={styles.summaryTextWrap}>
+                <Text style={styles.summaryLabel}>AI SUMMARY</Text>
+                <Text style={styles.summaryText}>{complaint.aiSummary}</Text>
+              </View>
+            </View>
+          ) : null}
+
+          <Text style={styles.messageText}>{complaint.description}</Text>
+
+          {hasOriginal ? (
+            <>
+              <TouchableOpacity
+                style={styles.originalToggle}
+                onPress={() => setShowOriginal((v) => !v)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.originalToggleText}>
+                  {showOriginal ? 'Hide original message' : 'View original message'}
+                </Text>
+                {showOriginal ? (
+                  <ChevronUp size={14} color={COLORS.primary} />
+                ) : (
+                  <ChevronDown size={14} color={COLORS.primary} />
+                )}
+              </TouchableOpacity>
+              {showOriginal ? (
+                <View style={styles.originalBox}>
+                  <Text style={styles.originalLabel}>ORIGINAL MESSAGE</Text>
+                  <Text style={styles.originalText}>{originalText}</Text>
+                </View>
+              ) : null}
+            </>
+          ) : null}
+        </View>
+
+        <View style={[styles.card, styles.chatCard]}>
+          <View style={styles.chatHeader}>
+            <View style={styles.chatHeaderLeft}>
+              <MessageSquare size={16} color={COLORS.primary} />
+              <Text style={styles.chatTitle}>Conversation</Text>
+            </View>
+            <View style={styles.countPill}>
+              <Text style={styles.countPillText}>{complaint.replies.length}</Text>
+            </View>
+          </View>
+
+          <ConversationThread
+            replies={complaint.replies}
+            ownRole="student"
+            complaint={complaint}
+          />
+
+          <View style={styles.composer}>
+            <Avatar uri={user.avatar} name={user.name} size={34} />
+            <View style={styles.inputWrap}>
+              <TextInput
+                style={styles.input}
+                placeholder="Write a message to administration..."
+                placeholderTextColor={COLORS.textMuted}
+                value={message}
+                onChangeText={setMessage}
+                multiline
+              />
+            </View>
+            <TouchableOpacity
+              onPress={handleSend}
+              disabled={!message.trim() || sending}
+              activeOpacity={0.85}
+              style={styles.sendWrap}
+            >
+              <LinearGradient
+                colors={
+                  !message.trim() || sending
+                    ? [COLORS.textMuted, COLORS.textMuted]
+                    : GRADIENTS.primary
+                }
+                style={styles.sendButton}
+              >
+                <Send size={16} color={COLORS.white} />
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -88,103 +262,322 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   scrollContent: {
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 36,
   },
-  statusSection: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-  },
-  title: {
-    ...TYPOGRAPHY.h1,
-    fontSize: 26,
-    color: COLORS.text,
-    marginBottom: 16,
-  },
-  metaContainer: {
-    flexDirection: 'row',
-    marginBottom: 24,
-  },
-  metaItem: {
-    flexDirection: 'row',
+  notFound: {
+    flex: 1,
     alignItems: 'center',
-    marginRight: 20,
+    justifyContent: 'center',
+    paddingHorizontal: 32,
   },
-  metaText: {
-    ...TYPOGRAPHY.bodySmall,
-    color: COLORS.textSecondary,
-    marginLeft: 6,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.divider,
-    marginVertical: 24,
-  },
-  sectionTitle: {
-    ...TYPOGRAPHY.h3,
-    color: COLORS.text,
-    marginBottom: 12,
-  },
-  description: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
-    lineHeight: 24,
-  },
-  replyCard: {
-    backgroundColor: COLORS.surface,
-    padding: 16,
-    borderRadius: 16,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  replyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  replyAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.primary,
+  notFoundIcon: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    backgroundColor: COLORS.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    marginBottom: 12,
   },
-  avatarText: {
-    color: COLORS.white,
-    fontWeight: 'bold',
-  },
-  replySender: {
-    ...TYPOGRAPHY.bodySmall,
-    fontWeight: '700',
+  notFoundTitle: {
+    ...TYPOGRAPHY.h3,
+    fontSize: 18,
     color: COLORS.text,
+    marginBottom: 5,
   },
-  replyTime: {
+  notFoundText: {
     ...TYPOGRAPHY.bodySmall,
-    fontSize: 10,
-    color: COLORS.textMuted,
-  },
-  replyMessage: {
-    ...TYPOGRAPHY.bodySmall,
-    fontSize: 14,
     color: COLORS.textSecondary,
-    lineHeight: 20,
+    textAlign: 'center',
+    lineHeight: 19,
   },
-  emptyReplies: {
-    padding: 20,
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    marginTop: 16,
+  },
+  backBtnText: {
+    ...TYPOGRAPHY.bodySmall,
+    color: COLORS.white,
+    fontWeight: '700',
+    marginLeft: 4,
+  },
+  hero: {
+    borderRadius: 22,
+    padding: 18,
+    overflow: 'hidden',
+    marginBottom: 12,
+    ...SHADOWS.strong,
+  },
+  heroDecor1: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    top: -60,
+    right: -40,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  refPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  refText: {
+    ...TYPOGRAPHY.caption,
+    fontSize: 9,
+    color: COLORS.white,
+    fontWeight: '800',
+    marginLeft: 4,
+    letterSpacing: 0.5,
+  },
+  heroStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  heroStatusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 5,
+  },
+  heroStatusText: {
+    ...TYPOGRAPHY.bodySmall,
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: COLORS.text,
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  heroTitle: {
+    ...TYPOGRAPHY.h2,
+    fontSize: 20,
+    color: COLORS.white,
+    lineHeight: 26,
+  },
+  heroMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 7,
+  },
+  heroMetaText: {
+    ...TYPOGRAPHY.bodySmall,
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.82)',
+    marginLeft: 6,
+  },
+  heroFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.18)',
+  },
+  heroCategory: {
+    ...TYPOGRAPHY.bodySmall,
+    fontSize: 11,
+    color: COLORS.white,
+    flex: 1,
+    marginRight: 10,
+  },
+  heroPriorityPill: {
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  heroPriorityText: {
+    ...TYPOGRAPHY.bodySmall,
+    fontSize: 9,
+    fontWeight: '800',
+    color: COLORS.white,
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    borderStyle: 'dashed',
+    borderRadius: 18,
+    padding: 15,
     borderWidth: 1,
-    borderColor: COLORS.textMuted,
+    borderColor: COLORS.border,
+    marginBottom: 12,
+    ...SHADOWS.soft,
+  },
+  cardLabel: {
+    ...TYPOGRAPHY.caption,
+    fontSize: 9,
+    fontWeight: '800',
+    color: COLORS.textMuted,
+    letterSpacing: 0.7,
+    marginBottom: 10,
+  },
+  summaryBox: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.accent + '08',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.accent + '20',
+    padding: 10,
+    marginBottom: 10,
+  },
+  summaryIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    backgroundColor: COLORS.accent + '14',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 9,
+  },
+  summaryTextWrap: {
+    flex: 1,
+  },
+  summaryLabel: {
+    ...TYPOGRAPHY.caption,
+    fontSize: 8,
+    fontWeight: '800',
+    color: COLORS.accent,
+    letterSpacing: 0.5,
+    marginBottom: 2,
+  },
+  summaryText: {
+    ...TYPOGRAPHY.bodySmall,
+    fontSize: 11.5,
+    color: COLORS.textSecondary,
+    lineHeight: 16.5,
+  },
+  messageText: {
+    ...TYPOGRAPHY.body,
+    fontSize: 13.5,
+    color: COLORS.text,
+    lineHeight: 21,
+  },
+  originalToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginTop: 12,
+    paddingVertical: 4,
+  },
+  originalToggleText: {
+    ...TYPOGRAPHY.bodySmall,
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.primary,
+    marginRight: 4,
+  },
+  originalBox: {
+    backgroundColor: COLORS.background,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 11,
+    marginTop: 6,
+  },
+  originalLabel: {
+    ...TYPOGRAPHY.caption,
+    fontSize: 8,
+    fontWeight: '800',
+    color: COLORS.textMuted,
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  originalText: {
+    ...TYPOGRAPHY.bodySmall,
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    lineHeight: 18,
+    fontStyle: 'italic',
+  },
+  chatCard: {
+    paddingBottom: 13,
+  },
+  chatHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  chatHeaderLeft: {
+    flexDirection: 'row',
     alignItems: 'center',
   },
-  emptyRepliesText: {
+  chatTitle: {
+    ...TYPOGRAPHY.h3,
+    fontSize: 15,
+    color: COLORS.text,
+    marginLeft: 7,
+  },
+  countPill: {
+    minWidth: 22,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: COLORS.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 7,
+  },
+  countPillText: {
     ...TYPOGRAPHY.bodySmall,
-    color: COLORS.textMuted,
-    textAlign: 'center',
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: COLORS.primary,
+  },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginTop: 10,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.divider,
+  },
+  inputWrap: {
+    flex: 1,
+    marginHorizontal: 8,
+    backgroundColor: COLORS.background,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 12,
+    paddingVertical: 2,
+    minHeight: 40,
+    justifyContent: 'center',
+  },
+  input: {
+    fontSize: 13,
+    color: COLORS.text,
+    paddingVertical: 8,
+    maxHeight: 100,
+  },
+  sendWrap: {
+    borderRadius: 12,
+    ...SHADOWS.soft,
+  },
+  sendButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
 

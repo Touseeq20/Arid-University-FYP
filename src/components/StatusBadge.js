@@ -1,10 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { STATUSES } from '../utils/dummyData';
+import { getStatusConfig } from '../utils/dummyData';
 import { TYPOGRAPHY } from '../theme/typography';
 
 const StatusBadge = ({ status }) => {
-  const statusConfig = STATUSES[status.toUpperCase().replace(' ', '_')] || STATUSES.PENDING;
+  const statusConfig = getStatusConfig(status);
 
   return (
     <View style={[styles.badge, { backgroundColor: statusConfig.color + '20' }]}>

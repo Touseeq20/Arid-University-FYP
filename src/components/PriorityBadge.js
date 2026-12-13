@@ -1,16 +1,14 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { PRIORITIES } from '../utils/dummyData';
+import { getPriorityConfig } from '../utils/dummyData';
 import { TYPOGRAPHY } from '../theme/typography';
 
 const PriorityBadge = ({ priority }) => {
-  const priorityConfig = PRIORITIES[priority.toUpperCase()] || PRIORITIES.LOW;
+  const priorityConfig = getPriorityConfig(priority);
 
   return (
     <View style={[styles.badge, { backgroundColor: priorityConfig.color }]}>
-      <Text style={[styles.text]}>
-        {priorityConfig.label}
-      </Text>
+      <Text style={styles.text}>{priorityConfig.label}</Text>
     </View>
   );
 };

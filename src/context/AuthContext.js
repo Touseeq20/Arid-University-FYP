@@ -1,6 +1,14 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DUMMY_USERS } from '../utils/dummyData';
+import {
+  getDb,
+  getUserById,
+  loginUser,
+  registerUser,
+  updateUser,
+} from '../db/database';
+
+const SESSION_KEY = 'campuscare.session.userId';
 
 const AuthContext = createContext();
 
@@ -9,40 +17,51 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadUser();
+    (async () => {
+      try {
+        await getDb();
+        const savedId = await AsyncStorage.getItem(SESSION_KEY);
+        if (savedId) {
+          const savedUser = await getUserById(savedId);
+          if (savedUser) setUser(savedUser);
+          else await AsyncStorage.removeItem(SESSION_KEY);
+        }
+      } catch (e) {
+        // Session could not be restored; continue as signed out.
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
 
-  const loadUser = async () => {
-    try {
-      const storedUser = await AsyncStorage.getItem('user');
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
-      }
-    } catch (e) {
-      console.error('Failed to load user', e);
-    } finally {
-      setLoading(false);
+  const login = useCallback(async (email, password, role) => {
+    const result = await loginUser(email, password, role);
+    if (result.success) {
+      setUser(result.user);
+      await AsyncStorage.setItem(SESSION_KEY, result.user.id);
     }
-  };
+    return result;
+  }, []);
 
-  const login = async (email, password) => {
-    // Mock login logic
-    const foundUser = DUMMY_USERS.find(u => u.email === email && u.password === password);
-    if (foundUser) {
-      setUser(foundUser);
-      await AsyncStorage.setItem('user', JSON.stringify(foundUser));
-      return { success: true };
-    }
-    return { success: false, message: 'Invalid credentials' };
-  };
+  const register = useCallback(async (payload) => registerUser(payload), []);
 
-  const logout = async () => {
+  const updateProfile = useCallback(
+    async (fields) => {
+      if (!user) return null;
+      const updated = await updateUser(user.id, fields);
+      setUser(updated);
+      return updated;
+    },
+    [user]
+  );
+
+  const logout = useCallback(async () => {
     setUser(null);
-    await AsyncStorage.removeItem('user');
-  };
+    await AsyncStorage.removeItem(SESSION_KEY);
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, register, updateProfile, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );
