@@ -11,6 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Modal,
+  Keyboard,
 } from 'react-native';
 import { COLORS, GRADIENTS, SHADOWS } from '../../theme/colors';
 import { TYPOGRAPHY } from '../../theme/typography';
@@ -18,6 +19,7 @@ import Header from '../../components/Header';
 import Avatar from '../../components/Avatar';
 import ConversationThread from '../../components/ConversationThread';
 import VoiceInputButton from '../../components/VoiceInputButton';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { useComplaints } from '../../context/ComplaintContext';
 import {
@@ -77,6 +79,15 @@ const AdminComplaintDetail = ({ route, navigation }) => {
       openedRef.current = true;
     }
   }, [complaint?.id, complaint?.status, user?.id]);
+
+  // Keep latest messages visible when keyboard opens.
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const sub = Keyboard.addListener(showEvent, () => {
+      setTimeout(() => chatScrollRef.current?.scrollToEnd?.({ animated: true }), 120);
+    });
+    return () => sub.remove();
+  }, []);
 
   if (!complaint) {
     return (
@@ -313,7 +324,7 @@ const AdminComplaintDetail = ({ route, navigation }) => {
         </View>
       </ScrollView>
 
-      <View style={styles.composerWrap}>
+      <View style={[styles.composerWrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         {!isClosed ? (
           <View style={styles.actionRow}>
             <TouchableOpacity style={[styles.actionBtn, styles.resolveBtn]} onPress={() => openStatusModal('Resolved')} activeOpacity={0.85}>
@@ -460,7 +471,7 @@ const styles = StyleSheet.create({
   chatTitle: { ...TYPOGRAPHY.h3, fontSize: 15, color: COLORS.text, marginLeft: 7 },
   chatCount: { ...TYPOGRAPHY.bodySmall, fontSize: 10.5, color: COLORS.textMuted },
 
-  composerWrap: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: Platform.OS === 'ios' ? 10 : 12, backgroundColor: COLORS.surface, borderTopWidth: 1, borderTopColor: COLORS.border },
+  composerWrap: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, backgroundColor: COLORS.surface, borderTopWidth: 1, borderTopColor: COLORS.border },
   actionRow: { flexDirection: 'row', marginBottom: 10 },
   actionBtn: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, marginRight: 8 },
   resolveBtn: { backgroundColor: COLORS.success + '0D', borderColor: COLORS.success + '35' },

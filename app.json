@@ -12,24 +12,25 @@
     },
     "android": {
       "package": "edu.uaar.campuscare",
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#0B6B3A",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png"
       }
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#04351C",
-          "resizeMode": "contain"
-        }
-      ]
+        [
+          "expo-splash-screen",
+          {
+            "image": "./logo.png",
+            "imageWidth": 180,
+            "backgroundColor": "#04351C",
+            "resizeMode": "contain"
+          }
+        ]
     ]
   }
 }

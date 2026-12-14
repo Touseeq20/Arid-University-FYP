@@ -19,38 +19,40 @@ const OPENROUTER_KEY = process.env.EXPO_PUBLIC_OPENROUTER_API_KEY || '';
 
 const GEMINI_BASE_URL =
   'https://generativelanguage.googleapis.com/v1beta/models';
-const GEMINI_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY || '';
+const GEMINI_KEYS = [
+  process.env.EXPO_PUBLIC_GEMINI_API_KEY || '',
+  process.env.EXPO_PUBLIC_GEMINI_API_KEY_2 || '',
+].filter(Boolean);
 
-export const AI_ENABLED = Boolean(OPENROUTER_KEY || GEMINI_KEY);
+export const AI_ENABLED = Boolean(OPENROUTER_KEY || GEMINI_KEYS.length > 0);
 
-// Models are tried in order. Providers are interleaved so an outage on one
-// side is covered by the other.
+// Fast-first attempts across configured providers/keys.
+// Gemini keys are tried first (fast), OpenRouter is fallback.
 const PROVIDER_ATTEMPTS = [
-  { provider: 'openrouter', model: 'nvidia/nemotron-3.5-lightning:free' },
-  { provider: 'gemini', model: 'gemini-flash-latest' },
-  { provider: 'openrouter', model: 'google/gemma-4-31b-it:free' },
-  { provider: 'gemini', model: 'gemini-flash-lite-latest' },
+  ...GEMINI_KEYS.map((key, index) => ({
+    provider: 'gemini',
+    model: 'gemini-2.0-flash',
+    keyIndex: index,
+  })),
+  ...(OPENROUTER_KEY
+    ? [{ provider: 'openrouter', model: 'meta-llama/llama-3.2-3b-instruct:free', keyIndex: 0 }]
+    : []),
 ];
 
-const PER_ATTEMPT_TIMEOUT_MS = 10000;
-const TOTAL_AI_BUDGET_MS = 32000;
+const PER_ATTEMPT_TIMEOUT_MS = 7000;
+const TOTAL_AI_BUDGET_MS = 10000;
 
 const CATEGORY_PROMPT = CATEGORIES.join(' | ');
 
-// Remember the provider that worked last so later requests start with it.
-let activeProvider = null;
-
-const configuredAttempts = () =>
-  PROVIDER_ATTEMPTS.filter((attempt) =>
-    attempt.provider === 'gemini' ? Boolean(GEMINI_KEY) : Boolean(OPENROUTER_KEY)
-  );
+// Remember the attempt that worked last so later requests start with it.
+let activeAttemptKey = null;
 
 const orderedAttempts = () => {
-  const configured = configuredAttempts();
-  if (!activeProvider) return configured;
+  const configured = PROVIDER_ATTEMPTS;
+  if (!activeAttemptKey) return configured;
   return [
-    ...configured.filter((a) => a.provider === activeProvider),
-    ...configured.filter((a) => a.provider !== activeProvider),
+    ...configured.filter((a) => `${a.provider}:${a.keyIndex}` === activeAttemptKey),
+    ...configured.filter((a) => `${a.provider}:${a.keyIndex}` !== activeAttemptKey),
   ];
 };
 
@@ -93,7 +95,7 @@ const callOpenRouter = async (model, messages, maxTokens, timeoutMs) => {
   return String(data?.choices?.[0]?.message?.content || '').trim();
 };
 
-const callGemini = async (model, messages, maxTokens, timeoutMs) => {
+const callGemini = async (model, apiKey, messages, maxTokens, timeoutMs) => {
   const systemText = messages
     .filter((m) => m.role === 'system')
     .map((m) => m.content)
@@ -124,7 +126,7 @@ const callGemini = async (model, messages, maxTokens, timeoutMs) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-goog-api-key': GEMINI_KEY,
+        'X-goog-api-key': apiKey,
       },
       body: JSON.stringify(body),
     },
@@ -144,35 +146,49 @@ const callGemini = async (model, messages, maxTokens, timeoutMs) => {
 };
 
 /**
- * Send a chat request through OpenRouter, then Gemini.
- * Returns the raw model text or '' when both providers are unavailable.
- * Never throws, so callers can always fall back gracefully.
+ * Send a chat request through configured providers (primary then fallback).
+ * Returns the raw model text or '' when unavailable. Never throws.
+ * Logs timing/provider/errors without exposing secrets.
  */
-const requestWithAI = async (messages, maxTokens = 1500) => {
-  if (!AI_ENABLED) return '';
+const requestWithAI = async (messages, { maxTokens = 700, purpose = 'ai' } = {}) => {
+  if (!AI_ENABLED) {
+    console.log(`[AI] ${purpose}: skipped (no API key configured)`);
+    return '';
+  }
 
   const deadline = Date.now() + TOTAL_AI_BUDGET_MS;
+  const attempts = orderedAttempts();
+  let lastError = '';
 
-  for (const attempt of orderedAttempts()) {
+  for (const attempt of attempts) {
     const remaining = deadline - Date.now();
-    if (remaining <= 1500) break;
+    if (remaining <= 1200) break;
     const timeoutMs = Math.min(PER_ATTEMPT_TIMEOUT_MS, remaining);
-
+    const started = Date.now();
+    const keyIndex = attempt.keyIndex || 0;
     try {
       const content =
         attempt.provider === 'gemini'
-          ? await callGemini(attempt.model, messages, maxTokens, timeoutMs)
+          ? await callGemini(attempt.model, GEMINI_KEYS[keyIndex], messages, maxTokens, timeoutMs)
           : await callOpenRouter(attempt.model, messages, maxTokens, timeoutMs);
 
+      const ms = Date.now() - started;
       if (content) {
-        activeProvider = attempt.provider;
+        activeAttemptKey = `${attempt.provider}:${keyIndex}`;
+        console.log(`[AI] ${purpose}: ok provider=${attempt.provider} model=${attempt.model} key=${keyIndex + 1} ms=${ms}`);
         return content;
       }
+      lastError = 'empty response';
+      console.log(`[AI] ${purpose}: empty provider=${attempt.provider} model=${attempt.model} key=${keyIndex + 1} ms=${ms}`);
     } catch (e) {
-      // Provider unavailable or timed out - try the next one.
+      const ms = Date.now() - started;
+      const msg = String(e?.message || e || 'error').slice(0, 120);
+      lastError = msg;
+      console.log(`[AI] ${purpose}: fail provider=${attempt.provider} model=${attempt.model} key=${keyIndex + 1} ms=${ms} err=${msg}`);
     }
   }
 
+  console.log(`[AI] ${purpose}: fallback used (${lastError || 'no provider response'})`);
   return '';
 };
 
@@ -286,7 +302,7 @@ export const classifyComplaint = async ({ title, description }) => {
     },
   ];
 
-  const content = await requestWithAI(messages, 1500);
+  const content = await requestWithAI(messages, { maxTokens: 220, purpose: 'classify' });
   const parsed = extractJson(content);
   const category = parsed?.category ? normalizeCategory(parsed.category) : null;
   const priority = normalizePriority(parsed?.priority);
@@ -396,7 +412,7 @@ export const analyzeComplaint = async ({ description }) => {
     },
   ];
 
-  const content = await requestWithAI(messages, 1500);
+  const content = await requestWithAI(messages, { maxTokens: 450, purpose: 'analyze-complaint' });
   const parsed = extractJson(content);
   const category = parsed?.category ? normalizeCategory(parsed.category) : null;
   const priority = normalizePriority(parsed?.priority);
@@ -443,7 +459,7 @@ export const rewriteReply = async ({ text, complaint }) => {
     },
   ];
 
-  const content = await requestWithAI(messages, 1500);
+  const content = await requestWithAI(messages, { maxTokens: 180, purpose: 'rewrite-reply' });
   if (content) {
     return content.replace(/^["']|["']$/g, '').trim();
   }
@@ -469,7 +485,7 @@ export const generateReply = async (complaint) => {
     },
   ];
 
-  const content = await requestWithAI(messages, 1500);
+  const content = await requestWithAI(messages, { maxTokens: 180, purpose: 'generate-reply' });
   if (content) {
     return content.replace(/^["']|["']$/g, '').trim();
   }

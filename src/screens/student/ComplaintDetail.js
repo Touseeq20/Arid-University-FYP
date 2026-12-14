@@ -10,6 +10,7 @@ import {
   Platform,
   Alert,
   ActivityIndicator,
+  Keyboard,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, GRADIENTS, SHADOWS } from '../../theme/colors';
@@ -18,6 +19,7 @@ import Header from '../../components/Header';
 import ComplaintProgress from '../../components/ComplaintProgress';
 import ConversationThread from '../../components/ConversationThread';
 import VoiceInputButton from '../../components/VoiceInputButton';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { useComplaints } from '../../context/ComplaintContext';
 import { rewriteReply } from '../../services/ai';
@@ -62,6 +64,14 @@ const ComplaintDetail = ({ route, navigation }) => {
       markComplaintRead(complaintId);
     }
   }, [isOwner, complaintId]);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const sub = Keyboard.addListener(showEvent, () => {
+      setTimeout(() => chatScrollRef.current?.scrollToEnd?.({ animated: true }), 150);
+    });
+    return () => sub.remove();
+  }, []);
 
   if (!complaint || !isOwner) {
     return (
@@ -145,7 +155,7 @@ const ComplaintDetail = ({ route, navigation }) => {
       <Header title="Complaint Details" showBack />
       <ScrollView
         ref={chatScrollRef}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: 36 + Math.max(insets.bottom, 8) }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
