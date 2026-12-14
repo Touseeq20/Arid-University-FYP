@@ -6,6 +6,16 @@ The app is built with **Expo + React Native** and supports **Android** and **iOS
 
 ---
 
+## Screenshots
+
+| Login | Admin Dashboard | New Complaint |
+|---|---|---|
+| ![Login](screenshots/login.jpeg) | ![Admin Dashboard](screenshots/admin-dashboard.jpeg) | ![New Complaint](screenshots/student-new-complaint.jpeg) |
+
+| AI Improve Complaint | Admin Response | Complaint Resolved |
+|---|---|---|
+| ![AI Improve](screenshots/student-new-complaint-ai.jpeg) | ![Admin Response](screenshots/admin-response.jpeg) | ![Resolved](screenshots/complaint-resolved.jpeg) |
+
 ## Features
 
 ### Student
@@ -234,3 +244,4 @@ npm run web       # Start web
 ## License
 
 This project is developed for academic/FYP use.
+
