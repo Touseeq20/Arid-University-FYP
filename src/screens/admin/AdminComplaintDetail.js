@@ -50,6 +50,7 @@ const CLOSED = ['Resolved', 'Rejected'];
 
 const AdminComplaintDetail = ({ route, navigation }) => {
   const { complaintId } = route.params;
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { complaints, updateComplaintStatus, addReply } = useComplaints();
 
@@ -154,16 +155,13 @@ const AdminComplaintDetail = ({ route, navigation }) => {
 
   const handleAiRewrite = async () => {
     if (isRewriting) return;
-    if (!message.trim()) {
-      Alert.alert('Write a draft first', 'Type your reply, then improve it with AI.');
-      return;
-    }
+    if (!message.trim()) return;
     setIsRewriting(true);
     try {
       const text = await rewriteReply({ text: message, complaint });
       if (text) setMessage(text);
     } catch (e) {
-      Alert.alert('AI unavailable', 'Please write the reply manually.');
+      // Keep draft as-is when AI is unavailable.
     } finally {
       setIsRewriting(false);
     }

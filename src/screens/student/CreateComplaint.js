@@ -77,10 +77,7 @@ const CreateComplaint = ({ navigation }) => {
       const result = await analyze(clean);
       setSuggestion(result);
     } catch (e) {
-      Alert.alert(
-        'AI Unavailable',
-        'Could not improve the message right now. You can still submit your original text.'
-      );
+      // AI unavailable - keep original text.
     } finally {
       setIsAnalyzing(false);
     }
@@ -136,18 +133,7 @@ const CreateComplaint = ({ navigation }) => {
       setImproved(false);
       originalRef.current = '';
       analysisRef.current = null;
-
-      Alert.alert(
-        'Complaint Submitted',
-        'Your complaint has been sent to the university administration.',
-        [
-          {
-            text: 'View Complaint',
-            onPress: () => navigation.navigate('ComplaintDetail', { complaintId: newId }),
-          },
-          { text: 'OK', style: 'cancel' },
-        ]
-      );
+      navigation.navigate('ComplaintDetail', { complaintId: newId });
     } catch (e) {
       Alert.alert('Error', 'Could not submit your complaint. Please try again.');
     } finally {

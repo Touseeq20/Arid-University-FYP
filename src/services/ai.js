@@ -31,11 +31,11 @@ export const AI_ENABLED = Boolean(OPENROUTER_KEY || GEMINI_KEYS.length > 0);
 const PROVIDER_ATTEMPTS = [
   ...GEMINI_KEYS.map((key, index) => ({
     provider: 'gemini',
-    model: 'gemini-2.0-flash',
+    model: 'gemini-2.5-flash-lite',
     keyIndex: index,
   })),
   ...(OPENROUTER_KEY
-    ? [{ provider: 'openrouter', model: 'meta-llama/llama-3.2-3b-instruct:free', keyIndex: 0 }]
+    ? [{ provider: 'openrouter', model: 'openrouter/free', keyIndex: 0 }]
     : []),
 ];
 

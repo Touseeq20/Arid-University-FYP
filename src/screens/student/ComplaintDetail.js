@@ -44,6 +44,7 @@ import {
 
 const ComplaintDetail = ({ route, navigation }) => {
   const { complaintId } = route.params;
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { complaints, addReply, markComplaintRead } = useComplaints();
   const [message, setMessage] = useState('');
@@ -111,16 +112,13 @@ const ComplaintDetail = ({ route, navigation }) => {
 
   const handleAiRewrite = async () => {
     if (isRewriting) return;
-    if (!message.trim()) {
-      Alert.alert('Write a draft first', 'Type your message, then improve it with AI.');
-      return;
-    }
+    if (!message.trim()) return;
     setIsRewriting(true);
     try {
       const text = await rewriteReply({ text: message, complaint });
       if (text) setMessage(text);
     } catch (e) {
-      Alert.alert('AI unavailable', 'Please write the message manually.');
+      // Keep draft as-is when AI is unavailable.
     } finally {
       setIsRewriting(false);
     }
